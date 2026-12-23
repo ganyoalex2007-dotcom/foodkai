@@ -9,7 +9,7 @@ import { buildFoodkaiSystemPrompt } from './prompts/foodkaiPrompt.js';
 
 const app = express();
 const port = Number(process.env.PORT || 4000);
-const model = process.env.OPENAI_MODEL || 'gpt-4o';
+const model = process.env.OPENAI_MODEL || 'gpt-6.3-astra';
 
 app.use(cors());
 app.use(express.json({ limit: '15mb' }));
@@ -90,10 +90,10 @@ app.post('/api/vision', async (req, res) => {
 
   try {
     const { base64Image, mimeType, sport, mode } = parsed.data;
-    const completion = await openai.chat.completions.create({
+    const response = await openai.responses.create({
       model,
-      response_format: { type: 'json_object' },
-      messages: [
+      text: { format: { type: 'json_object' } },
+      input: [
         {
           role: 'system',
           content: `Tu es FOODKAI VISION. Extrais uniquement les informations visibles dans la capture (${sport}, ${mode}). Ne devine jamais ce qui est illisible. Retourne un JSON avec : teams (string[]), players (string[]), competition (string|null), eventDateTime (string|null), score (string|null), minute (string|null), period (string|null), statistics (object), markets (array of {name, selection, odds, handicap?, line?}), unreadableFields (string[]), multipleEventsDetected (boolean), rawSummary (string).`,
@@ -101,17 +101,18 @@ app.post('/api/vision', async (req, res) => {
         {
           role: 'user',
           content: [
-            { type: 'text', text: 'Analyse cette capture sportive.' },
+            { type: 'input_text', text: 'Analyse cette capture sportive.' },
             {
-              type: 'image_url',
-              image_url: { url: `data:${mimeType};base64,${base64Image}` },
+              type: 'input_image',
+              image_url: `data:${mimeType};base64,${base64Image}`,
+              detail: 'auto',
             },
           ],
         },
       ],
     });
 
-    const content = completion.choices[0]?.message?.content || '{}';
+    const content = response.output_text || '{}';
     const extraction = JSON.parse(content) as VisionExtraction;
     res.json(extraction);
   } catch (err) {
@@ -151,10 +152,10 @@ app.post('/api/analyze', async (req, res) => {
   const command = parsed.data.command;
 
   try {
-    const completion = await openai.chat.completions.create({
+    const response = await openai.responses.create({
       model,
-      response_format: { type: 'json_object' },
-      messages: [
+      text: { format: { type: 'json_object' } },
+      input: [
         {
           role: 'system',
           content: buildFoodkaiSystemPrompt(dossier.sport, dossier.mode),
@@ -193,7 +194,7 @@ app.post('/api/analyze', async (req, res) => {
       ],
     });
 
-    const raw = completion.choices[0]?.message?.content || '{}';
+    const raw = response.output_text || '{}';
     const conclusion = JSON.parse(raw) as Omit<FinalConclusion, 'generatedAt'>;
 
     const updatedDossier: Dossier = {

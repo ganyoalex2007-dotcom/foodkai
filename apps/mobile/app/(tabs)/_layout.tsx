@@ -6,6 +6,7 @@ import {
   History,
   BarChart3,
   Settings,
+  Ticket,
 } from 'lucide-react-native';
 import { COLORS } from '@/theme/colors';
 
@@ -49,6 +50,14 @@ export default function TabsLayout() {
           title: 'NOUVELLE',
           headerTitle: 'NOUVELLE ANALYSE',
           tabBarIcon: ({ color, size }) => <PlusCircle color={color} size={size - 2} />,
+        }}
+      />
+      <Tabs.Screen
+        name="coupons"
+        options={{
+          title: 'COUPONS',
+          headerTitle: 'COUPONS DU JOUR',
+          tabBarIcon: ({ color, size }) => <Ticket color={color} size={size - 2} />,
         }}
       />
       <Tabs.Screen

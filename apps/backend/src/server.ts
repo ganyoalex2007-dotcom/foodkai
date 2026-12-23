@@ -4,7 +4,12 @@ import cors from 'cors';
 import rateLimit from 'express-rate-limit';
 import OpenAI from 'openai';
 import { z } from 'zod';
-import type { Dossier, FinalConclusion, VisionExtraction } from '@foodkai/shared';
+import type {
+  DailyCouponsResponse,
+  Dossier,
+  FinalConclusion,
+  VisionExtraction,
+} from '@foodkai/shared';
 import { buildFoodkaiSystemPrompt } from './prompts/foodkaiPrompt.js';
 
 const app = express();
@@ -211,6 +216,54 @@ app.post('/api/analyze', async (req, res) => {
   } catch (err) {
     console.error('Analyze error:', err);
     res.status(500).json({ error: "Erreur lors de l'analyse du dossier." });
+  }
+});
+
+app.post('/api/coupons/daily', async (_req, res) => {
+  const openai = getOpenAIClient();
+  if (!openai) {
+    res.status(503).json({
+      error: 'OPENAI_API_KEY non configurée sur le serveur FOODKAI.',
+    });
+    return;
+  }
+
+  const today = new Date().toISOString().slice(0, 10);
+
+  try {
+    const response = await openai.responses.create({
+      model,
+      text: { format: { type: 'json_object' } },
+      input: [
+        {
+          role: 'system',
+          content: `Tu es FOODKAI COUPONS ENGINE. Date du jour : ${today}.
+Construis automatiquement deux coupons bookmaker (style 1xBet) pour les événements sportifs du jour :
+1. "COUPON COTE 2" : cote totale cible entre 1.85 et 2.25 (1 à 2 sélections haute fiabilité).
+2. "COUPON COTE 3" : cote totale cible entre 2.80 et 3.35 (2 à 3 sélections maîtrisées).
+
+IMPORTANT :
+- Ne te limite PAS à la victoire (V1, V2, 1X, X2, 12). Exploite les marchés précis des bookmakers : Corners (Plus/Moins), Buts (Plus/Moins 1.5, 2.5, BTTS), Tirs cadrés, Fautes, Cartons jaunes, 1ère mi-temps (V1/V2/1X/Buts), Handicaps, Tennis (Jeux/Sets/Aces), Basketball (Points/Rebonds).
+- Si les données du jour sont insuffisantes pour justifier un coupon solide, mets status = "AUCUN COUPON RECOMMANDÉ" et legs = [].
+- Réponds uniquement en JSON valide respectant exactement :
+{
+  "date": "${today}",
+  "coupon2": { "id": "c2_${today}", "title": "COUPON COTE 2", "targetOdds": 2.0, "totalOdds": number, "status": "RECOMMANDÉ" | "AUCUN COUPON RECOMMANDÉ", "legs": [{ "match": string, "competition": string, "sport": "football"|"tennis"|"basketball", "market": string, "selection": string, "odds": number, "justification": string }], "risks": [string], "generatedAt": "${new Date().toISOString()}" },
+  "coupon3": { "id": "c3_${today}", "title": "COUPON COTE 3", "targetOdds": 3.0, "totalOdds": number, "status": "RECOMMANDÉ" | "AUCUN COUPON RECOMMANDÉ", "legs": [...], "risks": [string], "generatedAt": "${new Date().toISOString()}" }
+}`,
+        },
+        {
+          role: 'user',
+          content: `Génère les coupons du jour (${today}) : Cote 2 et Cote 3.`,
+        },
+      ],
+    });
+
+    const data = JSON.parse(response.output_text || '{}') as DailyCouponsResponse;
+    res.json(data);
+  } catch (err) {
+    console.error('Daily coupons error:', err);
+    res.status(500).json({ error: 'Erreur lors de la génération des coupons du jour.' });
   }
 });
 

@@ -137,6 +137,33 @@ export interface PerformanceSummary {
   byMarket: Record<string, { total: number; won: number; lost: number }>;
 }
 
+export interface DailyCouponLeg {
+  match: string;
+  competition: string;
+  sport: SportType;
+  market: string; // e.g., Corners +8.5, Tirs cadrés +3.5, 1X, V1, 1ère mi-temps +0.5 buts, Fautes
+  selection: string;
+  odds: number;
+  justification: string;
+}
+
+export interface DailyCoupon {
+  id: string;
+  title: string; // "COUPON COTE 2" | "COUPON COTE 3"
+  targetOdds: number;
+  totalOdds: number;
+  status: 'RECOMMANDÉ' | 'AUCUN COUPON RECOMMANDÉ';
+  legs: DailyCouponLeg[];
+  risks: string[];
+  generatedAt: string;
+}
+
+export interface DailyCouponsResponse {
+  date: string;
+  coupon2: DailyCoupon;
+  coupon3: DailyCoupon;
+}
+
 export const SPORT_LABELS: Record<SportType, string> = {
   football: 'Football',
   tennis: 'Tennis',

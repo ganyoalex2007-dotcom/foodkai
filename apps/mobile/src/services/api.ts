@@ -1,5 +1,6 @@
 import type {
   AnalysisMode,
+  DailyCouponsResponse,
   Dossier,
   ProgressiveCommand,
   SportType,
@@ -66,6 +67,18 @@ export async function runDossierAnalysis(
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({ error: 'Erreur analyse dossier' }));
+    throw new Error(err.error || `Erreur HTTP ${res.status}`);
+  }
+  return res.json();
+}
+
+export async function fetchDailyCoupons(): Promise<DailyCouponsResponse> {
+  const res = await fetch(`${getApiBaseUrl()}/api/coupons/daily`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: 'Erreur coupons du jour' }));
     throw new Error(err.error || `Erreur HTTP ${res.status}`);
   }
   return res.json();

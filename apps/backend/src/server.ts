@@ -11,6 +11,7 @@ import type {
   VisionExtraction,
 } from '@foodkai/shared';
 import { buildFoodkaiSystemPrompt } from './prompts/foodkaiPrompt.js';
+import { checkDbHealth } from './db/pool.js';
 
 const app = express();
 const port = Number(process.env.PORT || 4000);
@@ -33,11 +34,13 @@ function getOpenAIClient(): OpenAI | null {
   return new OpenAI({ apiKey });
 }
 
-app.get('/health', (_req, res) => {
+app.get('/health', async (_req, res) => {
+  const dbConnected = await checkDbHealth();
   res.json({
     ok: true,
     service: 'foodkai-backend',
     openaiConfigured: Boolean(process.env.OPENAI_API_KEY?.trim()),
+    dbConnected,
   });
 });
 
